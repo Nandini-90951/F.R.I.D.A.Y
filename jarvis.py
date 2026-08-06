@@ -2,7 +2,7 @@
 """
 J.A.R.V.I.S. / F.R.I.D.A.Y. - Extremely Functional Personal Assistant
 Inspired by Tony Stark's AI in Iron Man.
-Supports interactive CLI (Text mode) and Speech (Voice mode) with robust fallbacks.
+Supports interactive CLI (Text mode), Speech (Voice mode), and Web Desktop interfaces.
 """
 
 import sys
@@ -517,8 +517,22 @@ def process_statement(statement):
 
     return True
 
+def run_web_server():
+    """Launches the Flask web application backend and desktop UI."""
+    speak("Initializing Web Desktop core databases...")
+    import jarvis_app
+    # Auto-open browser window on startup
+    try:
+        webbrowser.open_new_tab("http://127.0.0.1:5000")
+    except Exception:
+        pass
+    jarvis_app.app.run(host="127.0.0.1", port=5000, debug=False)
+
 def main():
-    # Handle optional command-line flags (e.g. for testing/dry runs)
+    # Handle optional command-line flags
+    if "--web" in sys.argv:
+        run_web_server()
+        return
     if "--diagnostics" in sys.argv:
         system_diagnostics()
         return
