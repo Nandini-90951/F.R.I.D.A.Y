@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>J.A.R.V.I.S. Interactive Desktop Interface</title>
+    <style>
+        :root {
+            --glow-color: #00f0ff;
+            --bg-color: #020b14;
+            --accent-color: #ff3c00;
+            --text-color: #c8f5ff;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 20px;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-image:
+                radial-gradient(circle at 50% 50%, rgba(2, 20, 36, 0.8) 0%, rgba(1, 5, 10, 0.95) 100%),
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 100%, 100% 4px, 6px 100%;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--glow-color);
+            width: 100%;
+            padding-bottom: 10px;
+            box-shadow: 0 4px 12px rgba(0, 240, 255, 0.1);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 2.5em;
+            letter-spacing: 5px;
+            text-shadow: 0 0 10px var(--glow-color);
+        }
+
+        .subtitle {
+            font-size: 0.9em;
+            color: #55b6ff;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .hud-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            width: 100%;
+            max-width: 1200px;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 850px) {
+            .hud-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: rgba(2, 15, 30, 0.7);
+            border: 1px solid var(--glow-color);
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.15);
+            border-radius: 8px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--glow-color), transparent);
+        }
+
+        .panel-title {
+            font-size: 1.2em;
+            border-bottom: 1px solid rgba(0, 240, 255, 0.3);
+            padding-bottom: 8px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            color: #55b6ff;
+        }
+
+        /* ARC Reactor Styling */
+        .reactor-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 240px;
+            position: relative;
+        }
+
+        .reactor-outer {
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            border: 6px double var(--glow-color);
+            position: absolute;
+            animation: rotateOuter 12s linear infinite;
+            box-shadow: 0 0 25px rgba(0, 240, 255, 0.4);
+        }
+
+        .reactor-inner {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 4px dashed var(--glow-color);
+            position: absolute;
+            animation: rotateInner 6s linear infinite reverse;
+        }
+
+        .reactor-center {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #fff 20%, var(--glow-color) 70%, transparent 100%);
+            position: absolute;
+            box-shadow: 0 0 40px var(--glow-color);
+        }
+
+        @keyframes rotateOuter {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes rotateInner {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Console Terminal Window */
+        .terminal {
+            background-color: rgba(0, 5, 10, 0.95);
+            border: 1px solid #114466;
+            height: 250px;
+            overflow-y: auto;
+            padding: 15px;
+            font-size: 0.85em;
+            border-radius: 4px;
+            box-shadow: inset 0 0 10px #000;
+        }
+
+        .terminal-line {
+            margin-bottom: 8px;
+            line-height: 1.4;
+            display: flex;
+        }
+
+        .line-prefix {
+            color: var(--glow-color);
+            margin-right: 8px;
+            font-weight: bold;
+        }
+
+        .terminal-input-container {
+            display: flex;
+            margin-top: 10px;
+        }
+
+        .terminal-input {
+            flex-grow: 1;
+            background: transparent;
+            border: 1px solid var(--glow-color);
+            color: var(--text-color);
+            padding: 8px;
+            font-family: 'Courier New', Courier, monospace;
+            border-radius: 4px;
+            outline: none;
+        }
+
+        .btn {
+            background: rgba(0, 240, 255, 0.15);
+            border: 1px solid var(--glow-color);
+            color: var(--glow-color);
+            cursor: pointer;
+            padding: 8px 15px;
+            margin-left: 5px;
+            border-radius: 4px;
+            font-family: 'Courier New', Courier, monospace;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            background: var(--glow-color);
+            color: var(--bg-color);
+            box-shadow: 0 0 10px var(--glow-color);
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+        }
+
+        .status-val {
+            color: var(--glow-color);
+            font-weight: bold;
+        }
+
+        /* Voice Mode Activation Pulse */
+        .pulse-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: 10px;
+        }
+
+        .pulse-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: rgba(0, 240, 255, 0.1);
+            border: 2px solid var(--glow-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .pulse-btn.active {
+            animation: pulse-animation 1.5s infinite;
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+        }
+
+        @keyframes pulse-animation {
+            0% {
+                box-shadow: 0 0 0 0px rgba(0, 240, 255, 0.7);
+            }
+            100% {
+                box-shadow: 0 0 0 20px rgba(0, 240, 255, 0);
+            }
+        }
+
+        /* Audio wave simulation */
+        .wave-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            height: 30px;
+            margin-top: 15px;
+        }
+
+        .wave-bar {
+            width: 3px;
+            height: 5px;
+            background-color: var(--glow-color);
+            animation: jump 1.2s infinite ease-in-out;
+        }
+
+        .wave-bar:nth-child(2) { animation-delay: 0.1s; }
+        .wave-bar:nth-child(3) { animation-delay: 0.2s; }
+        .wave-bar:nth-child(4) { animation-delay: 0.3s; }
+        .wave-bar:nth-child(5) { animation-delay: 0.4s; }
+        .wave-bar:nth-child(6) { animation-delay: 0.5s; }
+
+        @keyframes jump {
+            0%, 100% { height: 5px; }
+            50% { height: 30px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>J.A.R.V.I.S.</h1>
+        <div class="subtitle">Just A Rather Very Intelligent System</div>
+    </header>
+
+    <div class="hud-container">
+        <!-- Main Panel: Core HUD & Reactor -->
+        <div class="panel">
+            <div class="panel-title">
+                <span>STARK ARC CORE</span>
+                <span id="reactor-status" style="color:#00ff88; font-size:0.8em;">ONLINE</span>
+            </div>
+            <div class="reactor-container">
+                <div class="reactor-outer"></div>
+                <div class="reactor-inner"></div>
+                <div class="reactor-center"></div>
+            </div>
+            <div class="status-item">
+                <span>POWER SOURCE:</span>
+                <span class="status-val">ARC REACTOR MK-LXXXV</span>
+            </div>
+            <div class="status-item">
+                <span>WAKEWORD STATUS:</span>
+                <span id="wakeword-status" class="status-val">READY ("Jarvis")</span>
+            </div>
+        </div>
+
+        <!-- Terminal & Command Line -->
+        <div class="panel">
+            <div class="panel-title">
+                <span>LAB TERMINAL</span>
+                <span>CMD INTERFACE</span>
+            </div>
+            <div class="terminal" id="terminal">
+                <div class="terminal-line">
+                    <span class="line-prefix">[SYS]</span>
+                    <span>System initialized. Secure connection established.</span>
+                </div>
+            </div>
+            <div class="terminal-input-container">
+                <input type="text" class="terminal-input" id="cmd-input" placeholder="Enter Stark Command Protocol..." autofocus>
+                <button class="btn" id="send-btn">EXECUTE</button>
+            </div>
+            <div style="margin-top: 10px; display:flex; justify-content: space-between;">
+                <button class="btn" id="voice-trigger-btn">🎤 MIC OFF</button>
+                <button class="btn" id="clear-terminal-btn">CLEAR</button>
+            </div>
+        </div>
+
+        <!-- System Diagnostics Panel -->
+        <div class="panel">
+            <div class="panel-title">
+                <span>DIAGNOSTICS & THREAT STATUS</span>
+                <button class="btn" id="refresh-diag-btn" style="padding: 2px 8px; font-size:0.8em;">SCAN</button>
+            </div>
+            <div class="status-item">
+                <span>CPU LOADING:</span>
+                <span class="status-val" id="cpu-load">SCANNING...</span>
+            </div>
+            <div class="status-item">
+                <span>MEMORY AVAILABILITY:</span>
+                <span class="status-val" id="mem-load">SCANNING...</span>
+            </div>
+            <div class="status-item">
+                <span>PERIMETER INTRUSIONS:</span>
+                <span class="status-val" id="threat-count" style="color: #00ff88;">0 DETECTED</span>
+            </div>
+            <div class="status-item">
+                <span>FIREWALL STATUS:</span>
+                <span class="status-val" style="color: #00ff88;">ACTIVE</span>
+            </div>
+        </div>
+
+        <!-- Stark Protocols & Controls -->
+        <div class="panel">
+            <div class="panel-title">
+                <span>TACTICAL SHORTCUTS</span>
+            </div>
+            <div class="controls-grid">
+                <button class="btn" onclick="executeCommand('initiate house party protocol')">HOUSE PARTY</button>
+                <button class="btn" onclick="executeCommand('initiate veronica protocol')">VERONICA</button>
+                <button class="btn" onclick="executeCommand('initiate clean slate protocol')">CLEAN SLATE</button>
+                <button class="btn" onclick="executeCommand('diagnostic')">DIAGNOSTICS</button>
+                <button class="btn" onclick="executeCommand('threat assessment')">THREAT SCAN</button>
+                <button class="btn" onclick="executeCommand('show notes')">VIEW LOGS</button>
+            </div>
+            <div class="wave-container" id="audio-wave" style="visibility: hidden;">
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const terminal = document.getElementById('terminal');
+        const cmdInput = document.getElementById('cmd-input');
+        const sendBtn = document.getElementById('send-btn');
+        const voiceTriggerBtn = document.getElementById('voice-trigger-btn');
+        const clearTerminalBtn = document.getElementById('clear-terminal-btn');
+        const refreshDiagBtn = document.getElementById('refresh-diag-btn');
+        const audioWave = document.getElementById('audio-wave');
+
+        // Web Speech API Support
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = null;
+        let isListening = false;
+
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+
+            recognition.onstart = () => {
+                isListening = true;
+                voiceTriggerBtn.innerText = '🎤 MIC ACTIVE';
+                voiceTriggerBtn.style.color = '#ff3c00';
+                voiceTriggerBtn.style.borderColor = '#ff3c00';
+                audioWave.style.visibility = 'visible';
+                writeToTerminal('SYS', 'Speech capturing engine enabled.');
+            };
+
+            recognition.onresult = (event) => {
+                const speechToText = event.results[event.results.length - 1][0].transcript.trim().toLowerCase();
+                writeToTerminal('USER (VOICE)', speechToText);
+
+                // Wake word handling: "jarvis ..." or simply standard commands
+                if (speechToText.startsWith('jarvis')) {
+                    const command = speechToText.replace('jarvis', '').trim();
+                    if (command) {
+                        executeCommand(command);
+                    } else {
+                        speakText("Yes, Sir? Standing by.");
+                    }
+                } else {
+                    executeCommand(speechToText);
+                }
+            };
+
+            recognition.onend = () => {
+                if (isListening) {
+                    recognition.start(); // Auto-restart for continuous Jarvis feel
+                } else {
+                    voiceTriggerBtn.innerText = '🎤 MIC OFF';
+                    voiceTriggerBtn.style.color = 'var(--glow-color)';
+                    voiceTriggerBtn.style.borderColor = 'var(--glow-color)';
+                    audioWave.style.visibility = 'hidden';
+                }
+            };
+        } else {
+            voiceTriggerBtn.style.display = 'none';
+            writeToTerminal('SYS', 'Local Web Speech API not supported by browser. Voice commands disabled.');
+        }
+
+        voiceTriggerBtn.addEventListener('click', () => {
+            if (!recognition) return;
+            if (!isListening) {
+                isListening = true;
+                recognition.start();
+            } else {
+                isListening = false;
+                recognition.stop();
+            }
+        });
+
+        function writeToTerminal(prefix, text) {
+            const line = document.createElement('div');
+            line.className = 'terminal-line';
+            line.innerHTML = `<span class="line-prefix">[${prefix}]</span> <span>${text}</span>`;
+            terminal.appendChild(line);
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        function executeCommand(command) {
+            if (!command) return;
+            writeToTerminal('SYS', `Running protocol: "${command}"`);
+
+            fetch('/api/command', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ statement: command })
+            })
+            .then(res => res.json())
+            .then(data => {
+                writeToTerminal('JARVIS', data.message);
+                speakText(data.message);
+                if (data.diagnostics) {
+                    updateDiagnosticsData(data.diagnostics);
+                }
+            })
+            .catch(err => {
+                writeToTerminal('SYS', 'Error communicating with Jarvis Core.');
+            });
+        }
+
+        function speakText(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.pitch = 1.0;
+                utterance.rate = 1.05;
+                // Try to find a nice clear English voice
+                const voices = window.speechSynthesis.getVoices();
+                const preferredVoice = voices.find(voice => voice.lang.includes('en') && voice.name.includes('Google'));
+                if (preferredVoice) {
+                    utterance.voice = preferredVoice;
+                }
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function updateDiagnosticsData(diag) {
+            document.getElementById('cpu-load').innerText = diag.cpu || 'Nominal';
+            document.getElementById('mem-load').innerText = diag.ram || 'Nominal';
+            if (diag.threats !== undefined) {
+                document.getElementById('threat-count').innerText = `${diag.threats} DETECTED`;
+                document.getElementById('threat-count').style.color = diag.threats > 0 ? '#ff3c00' : '#00ff88';
+            }
+        }
+
+        function getDiagnostics() {
+            fetch('/api/diagnostics')
+            .then(res => res.json())
+            .then(data => {
+                updateDiagnosticsData(data);
+                writeToTerminal('SYS', 'Full diagnostic check complete.');
+            });
+        }
+
+        // Event listeners
+        sendBtn.addEventListener('click', () => {
+            const val = cmdInput.value.trim();
+            if (val) {
+                writeToTerminal('USER', val);
+                executeCommand(val);
+                cmdInput.value = '';
+            }
+        });
+
+        cmdInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendBtn.click();
+            }
+        });
+
+        clearTerminalBtn.addEventListener('click', () => {
+            terminal.innerHTML = '';
+            writeToTerminal('SYS', 'Displays and consoles cleared.');
+        });
+
+        refreshDiagBtn.addEventListener('click', getDiagnostics);
+
+        // Run diagnostic sweep on load
+        window.addEventListener('load', () => {
+            setTimeout(getDiagnostics, 1000);
+            speakText("Desktop console loaded successfully. Ready when you are, Sir.");
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+wikipedia
+wolframalpha
+openai
+requests
+psutil
+SpeechRecognition
+pyttsx3
+pytest
