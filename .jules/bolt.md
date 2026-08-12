@@ -1,0 +1,5 @@
+# Bolt's Performance Journal
+
+## 2025-08-12 - [Optimizing Personal Assistant Startup and Hardware Query Overhead]
+**Learning:** Top-level imports of heavy libraries (e.g. `speech_recognition`, `pyttsx3`, `wikipedia`, `wolframalpha`) in CLI tools introduce dramatic startup latency (~2-4 seconds) and make the environment highly brittle to missing/uninstalled system packages. Additionally, redundant calls to instantiate speech recognizers and microphones repeatedly trigger OS-level hardware device queries on every loop iteration, causing significant delays. Implementing lazy loading, lazy TTS engine initialization with a text-mode fallback, global audio device instance caching, and HTTP connection pooling via `requests.Session` completely eliminates startup latency and ensures optimal running efficiency.
+**Action:** Always lazily load heavy modules within execution-specific branches, cache external API HTTP connections via pooled Sessions, globally reuse scarce OS resources (like speech recognizers), and implement graceful fallback modes for non-interactive/headless environments.
