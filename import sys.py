@@ -1,17 +1,21 @@
-import sys
 import speech_recognition as sr
 import pyttsx3
 import datetime
 import wikipedia
 import webbrowser
-import os
-import time
-import subprocess
 from ecapture import ecapture as ec
 import wolframalpha
-import json
-import requests
-import openai
+
+# Global requests session for HTTP connection pooling on weather API calls
+_session = None
+
+def _get_session():
+    """Lazily initialize and return a globally cached requests.Session for HTTP connection pooling."""
+    global _session
+    if _session is None:
+        import requests
+        _session = requests.Session()
+    return _session
 
 engine = pyttsx3.init('sapi5')
 voices = engine.getProperty('voices')
@@ -125,7 +129,8 @@ if __name__ == '__main__':
             speak("Which city should I check the weather for?")
             city_name = takeCommand()
             complete_url = base_url + "appid=" + api_key + "&q=" + city_name + "&units=metric"
-            response = requests.get(complete_url)
+            # Optimization: Use connection pooling via cached requests.Session
+            response = _get_session().get(complete_url)
             x = response.json()
             if x["cod"] != "404":
                 y = x["main"]
