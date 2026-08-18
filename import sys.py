@@ -1,17 +1,11 @@
-import sys
 import speech_recognition as sr
 import pyttsx3
 import datetime
-import wikipedia
 import webbrowser
-import os
-import time
-import subprocess
-from ecapture import ecapture as ec
-import wolframalpha
-import json
-import requests
-import openai
+
+# Performance optimization (Bolt): Heavy or feature-specific modules are lazily loaded inside
+# their respective command handlers (e.g. wikipedia, requests, wolframalpha, ecapture) to eliminate
+# unnecessary startup overhead and improve launch time. Unused top-level imports were also removed.
 
 engine = pyttsx3.init('sapi5')
 voices = engine.getProperty('voices')
@@ -60,6 +54,7 @@ if __name__ == '__main__':
             speak('Searching Wikipedia...')
             statement = statement.replace("wikipedia", "")
             try:
+                import wikipedia
                 results = wikipedia.summary(statement, sentences=2)
                 speak("According to Wikipedia")
                 speak(results)
@@ -87,6 +82,7 @@ if __name__ == '__main__':
             speak('Here are some headlines from the Times of India')
 
         elif "camera" in statement or "take a photo" in statement:
+            from ecapture import ecapture as ec
             ec.capture(0, "camera", "img.jpg")
 
         elif 'search for' in statement and 'on google' in statement:
@@ -108,6 +104,7 @@ if __name__ == '__main__':
             speak('What question do you want to ask?')
             question = takeCommand()
             app_id = "YOUR_WOLFRAMALPHA_APP_ID"
+            import wolframalpha
             client = wolframalpha.Client(app_id)
             try:
                 res = client.query(question)
@@ -125,6 +122,7 @@ if __name__ == '__main__':
             speak("Which city should I check the weather for?")
             city_name = takeCommand()
             complete_url = base_url + "appid=" + api_key + "&q=" + city_name + "&units=metric"
+            import requests
             response = requests.get(complete_url)
             x = response.json()
             if x["cod"] != "404":
