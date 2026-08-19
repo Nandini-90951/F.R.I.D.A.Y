@@ -1,26 +1,30 @@
-import sys
-import speech_recognition as sr
-import pyttsx3
 import datetime
-import wikipedia
 import webbrowser
-import os
-import time
-import subprocess
-from ecapture import ecapture as ec
-import wolframalpha
-import json
-import requests
-import openai
 
-engine = pyttsx3.init('sapi5')
-voices = engine.getProperty('voices')
-engine.setProperty('voice', voices[1].id)
-engine.setProperty('rate', 175)
+# Bolt optimization: Removed unused top-level imports (sys, os, time, subprocess, json, openai)
+# and converted heavy third-party imports (speech_recognition, pyttsx3, wikipedia, ecapture, wolframalpha, requests)
+# to lazy imports inside their respective functions/branches. This reduces module load time and startup latency.
+
+_engine = None
+
+def _get_engine():
+    global _engine
+    if _engine is None:
+        import pyttsx3
+        try:
+            _engine = pyttsx3.init('sapi5')
+        except Exception:
+            _engine = pyttsx3.init()
+        voices = _engine.getProperty('voices')
+        if len(voices) > 1:
+            _engine.setProperty('voice', voices[1].id)
+        _engine.setProperty('rate', 175)
+    return _engine
 
 def speak(text):
-    engine.say(text)
-    engine.runAndWait()
+    eng = _get_engine()
+    eng.say(text)
+    eng.runAndWait()
 
 def wishMe():
     hour = datetime.datetime.now().hour
@@ -32,6 +36,7 @@ def wishMe():
         speak("Good evening!")
 
 def takeCommand():
+    import speech_recognition as sr
     r = sr.Recognizer()
     with sr.Microphone() as source:
         print("Listening...")
@@ -60,6 +65,7 @@ if __name__ == '__main__':
             speak('Searching Wikipedia...')
             statement = statement.replace("wikipedia", "")
             try:
+                import wikipedia
                 results = wikipedia.summary(statement, sentences=2)
                 speak("According to Wikipedia")
                 speak(results)
@@ -87,6 +93,7 @@ if __name__ == '__main__':
             speak('Here are some headlines from the Times of India')
 
         elif "camera" in statement or "take a photo" in statement:
+            from ecapture import ecapture as ec
             ec.capture(0, "camera", "img.jpg")
 
         elif 'search for' in statement and 'on google' in statement:
@@ -108,6 +115,7 @@ if __name__ == '__main__':
             speak('What question do you want to ask?')
             question = takeCommand()
             app_id = "YOUR_WOLFRAMALPHA_APP_ID"
+            import wolframalpha
             client = wolframalpha.Client(app_id)
             try:
                 res = client.query(question)
@@ -125,6 +133,7 @@ if __name__ == '__main__':
             speak("Which city should I check the weather for?")
             city_name = takeCommand()
             complete_url = base_url + "appid=" + api_key + "&q=" + city_name + "&units=metric"
+            import requests
             response = requests.get(complete_url)
             x = response.json()
             if x["cod"] != "404":
