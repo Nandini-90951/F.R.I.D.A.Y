@@ -13,6 +13,10 @@ import json
 import requests
 import openai
 
+# Performance Optimization: Re-use HTTP connection pool via requests.Session
+# Keeps TCP connections and SSL handshakes alive across multiple requests, saving ~100-300ms per call.
+http_session = requests.Session()
+
 engine = pyttsx3.init('sapi5')
 voices = engine.getProperty('voices')
 engine.setProperty('voice', voices[1].id)
@@ -125,7 +129,8 @@ if __name__ == '__main__':
             speak("Which city should I check the weather for?")
             city_name = takeCommand()
             complete_url = base_url + "appid=" + api_key + "&q=" + city_name + "&units=metric"
-            response = requests.get(complete_url)
+            # Use pooled session to avoid repeated TCP connection & SSL handshake overhead
+            response = http_session.get(complete_url)
             x = response.json()
             if x["cod"] != "404":
                 y = x["main"]
